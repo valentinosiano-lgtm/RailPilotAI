@@ -69,9 +69,9 @@ class RPBCBounds
 };
 modded class ConstructionBase
 {
-    override bool CanBuildPartEx(string partName,ItemBase tool,out EConstructionInfoCategories failureReasonsMask)
+    override bool CanBuildPartEx(string partName, ConstructionPartBuildData data)
     {
-        bool allowed=super.CanBuildPartEx(partName,tool,failureReasonsMask);
+        bool allowed = super.CanBuildPartEx(partName, data);
         if (RPCorridorPartBlocked(partName)) return false;
         return allowed;
     }
