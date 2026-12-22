@@ -22,7 +22,7 @@ class RPApproachHorn
 {
     static const int RPC_ID = 1724936129;
     static const int SCHEMA = 1;
-    static const float RANGE = 3000;
+    static float Range() { return GetGame().ConfigGetFloat("CfgSoundShaders RP_ApproachHorn_Shader range"); }
     protected static ref RPApproachHornGate s_Gate;
     protected static ref RPApproachSound s_Sound;
     protected static vector s_Position;
@@ -31,7 +31,7 @@ class RPApproachHorn
 
     static bool InRange(vector source, vector listener)
     {
-        return vector.Distance(source, listener) <= RANGE;
+        return vector.Distance(source, listener) <= Range();
     }
 
     static bool ReadEvent(ParamsReadContext ctx, out int sequence, out vector position)
@@ -61,7 +61,7 @@ class RPApproachHorn
             recipients++;
         }
         string message = "[RailPilotHorn] EMIT sequence=" + sequence.ToString();
-        message += " recipients=" + recipients.ToString() + " range=" + RANGE.ToString();
+        message += " recipients=" + recipients.ToString() + " range=" + Range().ToString();
         Print(message);
     }
 

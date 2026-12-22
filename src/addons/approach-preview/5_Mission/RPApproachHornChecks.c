@@ -8,22 +8,28 @@ class RPApproachHornChecks
 
     void Run()
     {
-        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachIdle_SoundSet volumeFactor") == 2, "nearby idle motor gain doubled");
-        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachSlow_SoundSet volumeFactor") == 2, "nearby slow motor gain doubled");
-        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachCruise_SoundSet volumeFactor") == 2, "nearby cruise motor gain doubled");
-        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachHorn_SoundSet volumeFactor") == 3, "nearby horn gain tripled");
-        Check(GetGame().ConfigGetFloat("CfgSoundShaders RP_ApproachHorn_Shader range") == RPApproachHorn.RANGE, "horn world event and shader share the native rifle 3000m range");
+        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachIdle_SoundSet volumeFactor") == 1, "idle motor uses neutral vehicle gain");
+        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachSlow_SoundSet volumeFactor") == 1, "slow motor uses neutral vehicle gain");
+        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachCruise_SoundSet volumeFactor") == 1, "cruise motor uses neutral vehicle gain");
+        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachHorn_SoundSet volumeFactor") == 1, "horn keeps headroom at neutral gain");
+        Check(GetGame().ConfigGetFloat("CfgSoundShaders RP_ApproachHorn_Shader range") == RPApproachHorn.Range(), "horn RPC uses the configured vehicle shader range");
         Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ApproachHorn_SoundSet spatial") == 1, "distant horn remains a spatial world sound");
         string actual; string nativeSetting;
         GetGame().ConfigGetText("CfgSoundSets RP_ApproachHorn_SoundSet distanceFilter", actual);
-        GetGame().ConfigGetText("CfgSoundSets Rifle_Shot_Base_SoundSet distanceFilter", nativeSetting);
-        Check(actual == nativeSetting && actual != "", "horn uses installed rifle distance frequency filter");
+        GetGame().ConfigGetText("CfgSoundSets Truck_01_Horn_Short_SoundSet distanceFilter", nativeSetting);
+        Check(actual == nativeSetting, "horn inherits the native truck distance filter");
         GetGame().ConfigGetText("CfgSoundSets RP_ApproachHorn_SoundSet sound3DProcessingType", actual);
-        GetGame().ConfigGetText("CfgSoundSets Rifle_Shot_Base_SoundSet sound3DProcessingType", nativeSetting);
-        Check(actual == nativeSetting && actual != "", "horn uses installed rifle 3D processor");
+        GetGame().ConfigGetText("CfgSoundSets Truck_01_Horn_Short_SoundSet sound3DProcessingType", nativeSetting);
+        Check(actual == nativeSetting && actual != "", "horn uses installed truck horn 3D processor");
         GetGame().ConfigGetText("CfgSoundSets RP_ApproachHorn_SoundSet volumeCurve", actual);
-        Check(actual == "RP_ApproachHornDistanceCurve", "horn preserves near gain then follows rifle distance attenuation");
-        Check(RPApproachHorn.InRange("100 0 100", "3100 0 100") && !RPApproachHorn.InRange("100 0 100", "3101 0 100"), "distant horn recipient boundary includes 3000m and excludes beyond");
+        Check(actual == "characterAttenuationCurve", "horn uses native truck attenuation");
+        float nativeRange = GetGame().ConfigGetFloat("CfgSoundShaders Truck_01_Horn_Short_SoundShader range");
+        vector origin = "100 0 100";
+        vector edge = Vector(100 + nativeRange, 0, 100);
+        vector beyond = Vector(101 + nativeRange, 0, 100);
+        bool edgeIncluded = RPApproachHorn.InRange(origin, edge);
+        bool beyondIncluded = RPApproachHorn.InRange(origin, beyond);
+        Check(nativeRange > 0 && edgeIncluded && !beyondIncluded, "horn recipient boundary matches the installed truck horn");
         RPApproachHornGate gate = new RPApproachHornGate;
         Check(gate.Accept(7) && !gate.Accept(7) && !gate.Accept(6) && gate.Accept(8), "live horn plays first event once and rejects duplicate and stale delivery");
         RPApproachHornGate wrap = new RPApproachHornGate;

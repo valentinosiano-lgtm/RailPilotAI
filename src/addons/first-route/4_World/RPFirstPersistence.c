@@ -5,6 +5,7 @@ class RPFirstPersistence
     protected string m_Directory;
     protected string m_LastSlot;
     protected int m_Generation;
+    protected ref RPFirstRecoveryState m_PreInclineSnapshot;
     protected ref RPFirstRecoveryManifest m_Manifest;
     protected ref RPConvoyRoute m_Route;
     bool RecoveredFallback;
@@ -67,6 +68,10 @@ class RPFirstPersistence
     }
     bool Compatible(RPFirstRecoveryState state, out float clock)
     {
+        return CompatibleOnRoute(m_Route, state, clock);
+    }
+    protected bool CompatibleOnRoute(RPConvoyRoute route, RPFirstRecoveryState state, out float clock)
+    {
         if (!RPFirstPassengers.ValidRoster(state.Passengers)) return false;
         if (state.RouteId != m_Manifest.RouteId || state.ConvoyId != m_Manifest.ConvoyId || state.Map != m_Manifest.Map) return false;
         if (!state.Sections || state.Sections.Count() < 3 || state.Sections.Count() > m_Manifest.Sections.Count()) return false;
@@ -76,11 +81,11 @@ class RPFirstPersistence
         {
             if (!state.Sections[i] || state.Sections[i].Id != m_Manifest.Sections[i].Id || state.Sections[i].Fingerprint != m_Manifest.Sections[i].Fingerprint) return false;
         }
-        if (!RPFirstRecoveryPhases.Clock(m_Route, state, clock)) return false;
+        if (!RPFirstRecoveryPhases.Clock(route, state, clock)) return false;
         if (!RPFirstRecoveryPhases.FiniteRange(state.BlockedStopSeconds, 0, RPConvoyRoute.FORCED_STOP_SECONDS)) return false;
         if (state.BlockedStop < -1 || state.BlockedStop >= m_Route.Stops.Count()) return false;
         if (state.BlockedStop < 0 && state.BlockedStopSeconds != 0) return false;
-        if (state.BlockedStop >= 0 && m_Route.StationApproach(clock, 82) != state.BlockedStop) return false;
+        if (state.BlockedStop >= 0 && route.StationApproach(clock, 82) != state.BlockedStop) return false;
         if (!state.Gates) return false;
         int expectedGates = m_Route.Crossings.Count();
         while (expectedGates > 0 && m_Route.Crossings[expectedGates - 1].Segment >= state.Sections.Count()) expectedGates--;
@@ -114,12 +119,34 @@ class RPFirstPersistence
         else { state = b; m_LastSlot = bPath; }
         // An intact but incompatible newest snapshot must not be replaced
         // by an older state from a different itinerary.
-        if (!Compatible(state, clock)) return false;
+        if (state.Revision == m_Manifest.Revision)
+        {
+            if (!Compatible(state, clock)) return false;
+        }
+        else
+        {
+            RPConvoyRoute previous = RPConvoyRoute.Load(false);
+            float previousClock;
+            if (!previous || !CompatibleOnRoute(previous, state, previousClock)) return false;
+            if (!RPInclineRecovery.FindClock(previous, m_Route, previousClock, clock)) return false;
+            if (state.BlockedStop >= 0 && m_Route.StationApproach(clock, 82) != state.BlockedStop) return false;
+            m_PreInclineSnapshot = state;
+        }
         m_Generation = state.Generation;
         RecoveredFallback = (hasA && !validA) || (hasB && !validB);
         Loaded = true;
         if (RecoveredFallback) Print("[RailPilotRecovery] FALLBACK previous valid snapshot; recent progress may be lost");
         return true;
+    }
+    protected bool PreservePreInclineSnapshot()
+    {
+        string path = m_Directory + "/State.PreIncline." + m_PreInclineSnapshot.Generation.ToString() + "." + m_PreInclineSnapshot.Checksum + ".json";
+        RPFirstRecoveryState verify;
+        if (Read(path, verify)) return verify.Checksum == m_PreInclineSnapshot.Checksum;
+        // Recover an interrupted copy while the original slot is still current.
+        if (FileExist(path) && !DeleteFile(path)) return false;
+        if (!CopyFile(m_LastSlot, path)) return false;
+        return Read(path, verify) && verify.Checksum == m_PreInclineSnapshot.Checksum;
     }
     bool Save(RPFirstRecoveryState state)
     {
@@ -130,6 +157,7 @@ class RPFirstPersistence
         state.Sections = m_Manifest.Sections;
         float clock;
         if (!Compatible(state, clock)) return false;
+        if (m_PreInclineSnapshot && !PreservePreInclineSnapshot()) return false;
         state.Checksum = Digest(state);
         string path = m_Directory + "/State.A.json";
         if (m_LastSlot == path) path = m_Directory + "/State.B.json";
@@ -138,6 +166,11 @@ class RPFirstPersistence
         RPFirstRecoveryState verified;
         if (!Read(path, verified) || verified.Checksum != state.Checksum || !Compatible(verified, clock)) return false;
         m_LastSlot = path; m_Generation = verified.Generation;
+        if (m_PreInclineSnapshot)
+        {
+            Print("[RailPilotRecovery] MIGRATED legacy timetable at the saved rail position");
+            m_PreInclineSnapshot = null;
+        }
         if (!FileExist(m_Directory + "/Service.started"))
         {
             FileHandle marker = OpenFile(m_Directory + "/Service.started", FileMode.WRITE);

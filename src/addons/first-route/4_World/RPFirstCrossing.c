@@ -64,8 +64,17 @@ class RPFirstCrossing
             Land_rp_crossing_barrier gate = Land_rp_crossing_barrier.Cast(GetGame().CreateObjectEx("Land_rp_crossing_barrier", p, ECE_CREATEPHYSICS | ECE_KEEPHEIGHT));
             if (!gate) { Release(); return false; }
             if (i == 0) m_A = gate; else m_B = gate;
-            gate.SetOrientation(orientation); gate.HideVanillaOriginal(); gate.SetAllowDamage(false);
-            if (site.Segment != 0 && !gate.OriginalBarrier()) { Release(); return false; }
+            gate.SetOrientation(orientation);
+            // Bind the two original posts only. Extra arms have no terrain counterpart.
+            if (RPSeasonalRail.WinterSurvey) gate.UseOriginalRoadPosition(site.BarrierPositions[i]);
+            gate.HideVanillaOriginal();
+            gate.SetAllowDamage(false);
+            if ((site.Segment != 0 || RPSeasonalRail.WinterSurvey) && !gate.OriginalBarrier())
+            {
+                PrintFormat("[RailPilotCrossing] ERROR missing original at %1 post=%2", site.Name, i);
+                Release();
+                return false;
+            }
         }
         Apply(); return true;
     }

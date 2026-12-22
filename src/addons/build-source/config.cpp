@@ -29,7 +29,7 @@ class CfgSoundShaders
         samples[] = {{"RailPilot\AudioPreview\samples\engine_idle_loop", 1}};
         volume = 1;
         frequency = 1;
-        range = 150;
+        range = 240;
     };
     class RP_PreviewSlow_Shader : RP_PreviewIdle_Shader
     {
@@ -42,7 +42,8 @@ class CfgSoundShaders
     class RP_PreviewHorn_Shader : RP_PreviewIdle_Shader
     {
         samples[] = {{"RailPilot\AudioPreview\samples\horn_private", 1}};
-        range = 500;
+        range = 230;
+        rangeCurve[] = { {0,1}, {55,1}, {120,0.55000001}, {170,0.31}, {195,0.20999999}, {230,0} };
     };
 };
 class CfgSoundCurves
@@ -54,6 +55,7 @@ class CfgSoundCurves
 };
 class CfgSoundSets
 {
+    class Truck_01_Horn_Short_SoundSet;
     class RP_PreviewIdle_SoundSet
     {
         soundShaders[] = {"RP_PreviewIdle_Shader"};
@@ -61,17 +63,24 @@ class CfgSoundSets
         frequencyFactor = 1;
         frequencyRandomizer = 0;
         volumeRandomizer = 0;
-        sound3DProcessingType = "default3DProcessingType";
-        volumeCurve = "RP_PreviewDistanceCurve";
+        sound3DProcessingType = "Vehicle_Ext_3DProcessingType";
+        volumeCurve = "vehicleEngineLoudAttenuationCurve";
         spatial = 1;
         doppler = 0;
         loop = 1;
     };
     class RP_PreviewSlow_SoundSet : RP_PreviewIdle_SoundSet { soundShaders[] = {"RP_PreviewSlow_Shader"}; };
     class RP_PreviewCruise_SoundSet : RP_PreviewIdle_SoundSet { soundShaders[] = {"RP_PreviewCruise_Shader"}; };
-    class RP_PreviewHorn_SoundSet : RP_PreviewIdle_SoundSet
+    class RP_PreviewHorn_SoundSet : Truck_01_Horn_Short_SoundSet
     {
         soundShaders[] = {"RP_PreviewHorn_Shader"};
         loop = 0;
+        volumeFactor = 1;
+        volumeCurve = "characterAttenuationCurve";
+        sound3DProcessingType = "character3DProcessingType";
+        spatial = 1;
+        doppler = 0;
+        occlusionFactor = 0.6;
+        obstructionFactor = 0.6;
     };
 };

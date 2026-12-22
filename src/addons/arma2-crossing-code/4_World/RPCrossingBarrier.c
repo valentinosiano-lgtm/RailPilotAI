@@ -1,3 +1,38 @@
+// The terrain is validated by the server before any originals are moved.
+// On clients, replacements are only requested by replicated gates or the port RPC.
+class RPSeasonalRail
+{
+    static bool WinterSurvey;
+
+    static bool Chernarus()
+    {
+        string world;
+        GetGame().GetWorldName(world);
+        world.ToLower();
+        return world == "chernarusplus";
+    }
+
+    static string AlternateRail(string expected)
+    {
+        string alternate = expected;
+        alternate.Replace("dz\\structures\\rail\\tracks\\", "czko\\zeleznice____\\tracks\\");
+        alternate.Replace("dz\\structures\\rail\\bridges\\", "czko\\zeleznice____\\bridges\\");
+        if (alternate == expected) return "";
+        return alternate;
+    }
+
+    // Only for objects already constrained to surveyed positions and roles.
+    static bool Relocated(string actual, string expected)
+    {
+        if (GetGame().IsDedicatedServer() && !WinterSurvey) return false;
+        int splitAt = expected.LastIndexOf("\\");
+        if (splitAt < 0 || !Chernarus()) return false;
+        string suffix = expected.Substring(splitAt, expected.Length() - splitAt);
+        int startAt = actual.Length() - suffix.Length();
+        return startAt > 0 && actual.IndexOf(suffix) == startAt;
+    }
+};
+
 class Land_rp_crossing_barrier : BuildingSuper
 {
     protected static ref array<Land_rp_crossing_barrier> s_Barriers = new array<Land_rp_crossing_barrier>;
@@ -207,7 +242,8 @@ class Land_rp_crossing_barrier : BuildingSuper
             Object candidate = objects.Get(i);
             if (!candidate || candidate == this) continue;
             string model = candidate.GetShapeName(); model.ToLower(); model.Replace("/","\\");
-            if (model != "dz\\structures\\rail\\misc\\rail_crossing_barrier.p3d") continue;
+            string expectedBarrier = "dz\\structures\\rail\\misc\\rail_crossing_barrier.p3d";
+            if (model != expectedBarrier && (!m_UseOriginalRoadPosition || !RPSeasonalRail.Relocated(model, expectedBarrier))) continue;
             vector delta = candidate.GetPosition() - searchPosition;
             delta[1] = 0;
             if (delta.Length() > 0.1) continue;

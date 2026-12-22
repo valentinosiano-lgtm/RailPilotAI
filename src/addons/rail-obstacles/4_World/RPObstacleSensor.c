@@ -34,7 +34,21 @@ class RPObstacleSensor
         return type == "StaticObj_Wreck_T72_Chassis_DE" || type == "StaticObj_Wreck_T72_Turret_DE";
     }
 
-    protected void Collect(vector center, float radius, bool includeTrainEvents = false)
+    protected bool IsFixedTrainBody(Object object)
+    {
+        if (RP_ConvoyUnit.Cast(object)) return false;
+        string model = object.GetShapeName();
+        model.ToLower();
+        model.Replace("/", "\\");
+        if (model.Contains("\\wrecks\\trains\\") || model.Contains("\\wreck_train_")) return true;
+        if (!RPSeasonalRail.WinterSurvey) return false;
+        string stockClass = object.GetType();
+        if (stockClass.IndexOf("Land_Train_") != 0 && stockClass.IndexOf("StaticObj_Train_") != 0) return false;
+        int leafStart = model.LastIndexOf("\\") + 1;
+        return leafStart > 0 && model.IndexOf("\\train_") == leafStart - 1;
+    }
+
+    protected void Collect(vector center, float radius, bool includeTrainEvents = false, bool includeFixedStock = false)
     {
         m_EventStock.Clear();
         m_Obstacles.Clear();
@@ -46,10 +60,10 @@ class RPObstacleSensor
             if (!object) continue;
             BaseBuildingBase building = BaseBuildingBase.Cast(object);
             bool container = Barrel_ColorBase.Cast(object) || SeaChest.Cast(object) || WoodenCrate.Cast(object);
-            bool trainEvent = includeTrainEvents && IsTrainEventBody(object);
-            if (!building && !container && !CarScript.Cast(object) && !trainEvent) continue;
+            bool railStock = (includeTrainEvents && IsTrainEventBody(object)) || (includeFixedStock && IsFixedTrainBody(object));
+            if (!building && !container && !CarScript.Cast(object) && !railStock) continue;
             EntityAI entity = EntityAI.Cast(object);
-            if (!trainEvent && !entity) continue;
+            if (!railStock && !entity) continue;
             if (entity && (entity.GetHierarchyParent() || entity.IsHologram())) continue;
             vector pose[4];
             object.GetTransform(pose);
@@ -62,7 +76,7 @@ class RPObstacleSensor
             if (!object.GetCollisionBox(bounds)) continue;
             RPCCBox box = RPCorridor.MakeBox(bounds[0], bounds[1], pose);
             m_Obstacles.Insert(box);
-            if (trainEvent) m_EventStock.Insert(box);
+            if (railStock) m_EventStock.Insert(box);
         }
     }
 
@@ -85,12 +99,11 @@ class RPObstacleSensor
     float Gap(RPConvoyRoute route, array<RP_ConvoyUnit> units, float distance, int segment, float horizon)
     {
         vector center = route.SegmentPoint(distance - units[5].Offset() * 0.5, segment);
-        Collect(center, units[5].Offset() * 0.5 + horizon + 24, segment >= 4);
+        Collect(center, units[5].Offset() * 0.5 + horizon + 24, route.RPDetectRailEvents(segment), route.RPDetectFixedStock());
         if (m_Obstacles.Count() == 0) return -1;
 
-        float direction = 1;
+        int direction = route.RPTrackDirection(segment);
         float available = route.TrackRemaining(distance, segment);
-        if (segment == 1 || segment == 3) direction = -1;
         horizon = Math.Clamp(horizon, 0, Math.Max(available, 0));
         if (Touches(route, units, distance, segment)) return 0;
 

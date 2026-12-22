@@ -42,12 +42,12 @@ class RPAudioPreviewChecks
             mix.Update(1, 0.02);
         float total = mix.Idle() + mix.Slow() + mix.Cruise();
         Check(mix.Cruise() > 0.99 && Math.AbsFloat(total - 1) < 0.0001, "smooth three-layer mix preserves total gain");
-        Check(GetGame().ConfigGetFloat("CfgSoundShaders RP_PreviewIdle_Shader range") == 150, "engine range configured at 150m");
-        Check(GetGame().ConfigGetFloat("CfgSoundShaders RP_PreviewHorn_Shader range") == 500, "horn range configured at 500m");
-        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_PreviewHorn_SoundSet spatial") == 1, "greeting is spatial audio");
+        Check(GetGame().ConfigGetFloat("CfgSoundShaders RP_ConvoyIdle_Shader range") == 240, "convoy engine range configured at 240m");
+        Check(GetGame().ConfigGetFloat("CfgSoundShaders RP_ConvoyHorn_Shader range") == 3000, "convoy horn range configured at 3000m");
+        Check(GetGame().ConfigGetFloat("CfgSoundSets RP_ConvoyHorn_SoundSet spatial") == 1, "convoy horn is spatial audio");
         string curve;
-        GetGame().ConfigGetText("CfgSoundSets RP_PreviewHorn_SoundSet volumeCurve", curve);
-        Check(curve == "RP_PreviewDistanceCurve", "distance attenuation curve attached to greeting");
+        GetGame().ConfigGetText("CfgSoundSets RP_ConvoyHorn_SoundSet volumeCurve", curve);
+        Check(curve == "RP_ConvoyHornDistanceCurve", "distance attenuation curve attached to convoy horn");
         Print("[RailPilotAudioTest] COMPLETE failures=" + m_Failures.ToString());
     }
 };

@@ -76,6 +76,7 @@ class RPConvoyEffects
 class RPConvoyHorn
 {
     static const int RPC_ID = 1724936135;
+    protected static int s_NextSequence;
     protected static int s_LastSequence = -1;
     protected static ref RPConvoySound s_Sound;
     protected static int s_Slot;
@@ -92,28 +93,33 @@ class RPConvoyHorn
         game.Event_OnRPC.Remove(Receive); game.Event_OnRPC.Insert(Receive);
     }
 
-    static void Emit(RP_ConvoyUnit loco, int sequence)
+    static void Emit(RP_ConvoyUnit loco)
     {
         if (!GetGame().IsServer() || !loco) return;
+        int sequence = ++s_NextSequence;
+        vector position = loco.GetPosition();
         RPTrainAINoise.Emit(RPTrainAINoise.SourcePosition(loco), RPTrainNoiseCue.Horn);
-        if (!GetGame().IsMultiplayer()) { Play(sequence, loco.Slot(), loco.GetPosition()); return; }
+        if (!GetGame().IsMultiplayer()) { Play(sequence, loco.Slot(), position); return; }
         ScriptRPC rpc = new ScriptRPC;
-        rpc.Write(1); rpc.Write(sequence); rpc.Write(loco.Slot()); rpc.Write(loco.GetPosition());
-        array<Man> players = new array<Man>; GetGame().GetPlayers(players);
-        for (int i = 0; i < players.Count(); i++)
+        rpc.Write(1); rpc.Write(sequence); rpc.Write(loco.Slot()); rpc.Write(position);
+        float range = GetGame().ConfigGetFloat("CfgSoundShaders RP_ConvoyHorn_Shader range");
+        array<Man> players = new array<Man>;
+        GetGame().GetPlayers(players);
+        foreach (Man player : players)
         {
-            Man player = players[i];
-            if (player && player.GetIdentity() && vector.Distance(loco.GetPosition(), player.GetPosition()) <= 3000)
+            if (player && player.GetIdentity() && vector.Distance(position, player.GetPosition()) <= range)
                 rpc.Send(null, RPC_ID, true, player.GetIdentity());
         }
+        PrintFormat("[RailPilotHorn] SENT slot=%1 sequence=%2", loco.Slot(), sequence);
     }
 
     static void Receive(PlayerIdentity sender, Object target, int rpc_type, ParamsReadContext ctx)
     {
-        if (rpc_type != RPC_ID || target || sender || GetGame().IsServer()) return;
+        if (rpc_type != RPC_ID || target || GetGame().IsServer()) return;
         int schema; int sequence; int slot; vector position;
         if (!ctx.Read(schema) || schema != 1 || !ctx.Read(sequence) || !ctx.Read(slot) || !ctx.Read(position)) return;
         if (sequence < 0 || (slot != 0 && slot != 5)) return;
+        PrintFormat("[RailPilotHorn] RECEIVED slot=%1 sequence=%2", slot, sequence);
         Play(sequence, slot, position);
     }
 
@@ -125,7 +131,12 @@ class RPConvoyHorn
         s_Sound = new RPConvoySound;
         s_Sound.SetSoundSet("RP_ConvoyHorn_SoundSet"); s_Sound.SetPosition(position);
         s_Sound.SetSoundLoop(false); s_Sound.SetSoundAutodestroy(false);
-        SEffectManager.EffectRegister(s_Sound); s_Sound.SoundPlay();
+        SEffectManager.EffectRegister(s_Sound);
+        if (!s_Sound.SoundPlay())
+        {
+            Print("[RailPilotHorn] ERROR audio playback request failed");
+            Stop();
+        }
     }
 
     static void Update(float dt)
@@ -134,7 +145,11 @@ class RPConvoyHorn
         if (RP_ConvoyUnit.ActiveSlot() >= 0 && RP_ConvoyUnit.ActiveSlot() != s_Slot) { Stop(); return; }
         s_Elapsed += dt;
         if (s_LastSequence != s_DecodedSequence && s_Sound.GetSoundWaveLength() > 1 && s_Sound.IsSoundPlaying())
-        { s_DecodedSequence = s_LastSequence; s_DecodedPlays++; }
+        {
+            s_DecodedSequence = s_LastSequence;
+            s_DecodedPlays++;
+            PrintFormat("[RailPilotHorn] PLAY slot=%1 sequence=%2", s_Slot, s_DecodedSequence);
+        }
         RP_ConvoyUnit unit = RP_ConvoyUnit.AtSlot(s_Slot);
         if (unit) s_Position = unit.GetPosition();
         s_Sound.SetCurrentPosition(s_Position);

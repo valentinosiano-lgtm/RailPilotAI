@@ -72,7 +72,7 @@ class CfgSoundShaders
         samples[] = {{"RailPilot\FirstRoute\samples\engine_idle_loop",1}};
         volume = 1;
         frequency = 1;
-        range = 450;
+        range = 240;
     };
     class RP_ConvoySlow_Shader : RP_ConvoyIdle_Shader { samples[] = {{"RailPilot\FirstRoute\samples\engine_slow_loop",1}}; };
     class RP_ConvoyCruise_Shader : RP_ConvoyIdle_Shader { samples[] = {{"RailPilot\FirstRoute\samples\engine_cruise_loop",1}}; };
@@ -97,7 +97,8 @@ class CfgSoundCurves
     class RP_ConvoyDistanceCurve { points[] = {{0,1},{0.08,1},{0.25,0.65},{0.5,0.25},{0.8,0.07},{1,0}}; };
 };
 class CfgSoundSets
-{
+{
+    class Truck_01_Horn_Short_SoundSet;
     class Rifle_Shot_Base_SoundSet;
     class RP_ConvoyHorn_SoundSet : Rifle_Shot_Base_SoundSet
     {
@@ -111,15 +112,18 @@ class CfgSoundSets
     class RP_ConvoyIdle_SoundSet
     {
         soundShaders[] = {"RP_ConvoyIdle_Shader"};
-        volumeFactor = 2;
+        volumeFactor = 1;
         frequencyFactor = 1;
         frequencyRandomizer = 0;
         volumeRandomizer = 0;
-        sound3DProcessingType = "default3DProcessingType";
-        volumeCurve = "RP_ConvoyDistanceCurve";
+        sound3DProcessingType = "Vehicle_Ext_3DProcessingType";
+        volumeCurve = "vehicleEngineLoudAttenuationCurve";
         spatial = 1;
         doppler = 0;
-        loop = 1;
+        loop = 1;
+        distanceFilter = "softVehiclesDistanceFreqAttenuationFilter";
+        occlusionFactor = 0.6;
+        obstructionFactor = 0.6;
     };
     class RP_ConvoySlow_SoundSet : RP_ConvoyIdle_SoundSet { soundShaders[] = {"RP_ConvoySlow_Shader"}; };
     class RP_ConvoyCruise_SoundSet : RP_ConvoyIdle_SoundSet { soundShaders[] = {"RP_ConvoyCruise_Shader"}; };

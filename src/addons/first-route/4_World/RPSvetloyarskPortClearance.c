@@ -43,7 +43,7 @@ class RPSvetloyarskPortClearance
             string actual = candidate.GetShapeName();
             actual.ToLower();
             actual.Replace("/", "\\");
-            if (actual == model) return candidate;
+            if (actual == model || RPSeasonalRail.Relocated(actual, model)) return candidate;
         }
         return null;
     }

@@ -2,13 +2,13 @@ class RPConvoyService
 {
     protected ref array<RP_ConvoyUnit> m_Units = new array<RP_ConvoyUnit>;
     protected ref RPConvoyRoute m_Route;
+    protected ref RPRandomHornSchedule m_RandomHorn = new RPRandomHornSchedule;
     protected float m_Clock;
     protected int m_Lap;
     protected float m_Sync;
     protected float m_Length;
     protected bool m_Moved;
     protected float m_StoppedFor;
-    protected int m_HornSequence;
     protected int m_LeadingSlot;
     protected bool m_StopGreetings = true;
     void SetStopGreetings(bool enabled) { m_StopGreetings = enabled; }
@@ -20,6 +20,7 @@ class RPConvoyService
         if (RP_ConvoyUnit.All().Count() > 0) return false;
         m_Clock = initialClock; m_Lap = initialLap; m_Sync = 0; m_LeadingSlot = 0;
         m_Moved = false; m_StoppedFor = 0;
+        m_RandomHorn.Reset();
         m_Route = route; RP_ConvoyUnit.SetRoute(route);
         float offset;
         for (int i = 0; i < RPConvoySpec.COUNT; i++)
@@ -82,9 +83,15 @@ class RPConvoyService
             m_StoppedFor += dt;
             if (m_StopGreetings && m_StoppedFor >= 0.7)
             {
-                m_HornSequence++; RPConvoyHorn.Emit(m_Units[m_LeadingSlot], m_HornSequence);
+                RPConvoyHorn.Emit(m_Units[m_LeadingSlot]);
                 m_Moved = false; m_StoppedFor = 0;
             }
+        }
+        RP_ConvoyUnit leading = m_Units[m_LeadingSlot];
+        if (m_RandomHorn.Advance(dt, leading.Speed()))
+        {
+            RPConvoyHorn.Emit(leading);
+            PrintFormat("[RailPilotHorn] RANDOM slot=%1", m_LeadingSlot);
         }
     }
 

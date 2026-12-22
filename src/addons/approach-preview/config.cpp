@@ -64,29 +64,54 @@ class CfgSoundShaders
     class RP_PreviewSlow_Shader;
     class RP_PreviewCruise_Shader;
     class RP_PreviewHorn_Shader;
-    class RP_ApproachIdle_Shader : RP_PreviewIdle_Shader { range = 450; };
-    class RP_ApproachSlow_Shader : RP_PreviewSlow_Shader { range = 450; };
-    class RP_ApproachCruise_Shader : RP_PreviewCruise_Shader { range = 450; };
-    class RP_ApproachHorn_Shader : RP_PreviewHorn_Shader { range = 3000; };
+    class RP_ApproachIdle_Shader : RP_PreviewIdle_Shader { range = 240; };
+    class RP_ApproachSlow_Shader : RP_PreviewSlow_Shader { range = 240; };
+    class RP_ApproachCruise_Shader : RP_PreviewCruise_Shader { range = 240; };
+    class RP_ApproachHorn_Shader : RP_PreviewHorn_Shader { range = 230;
+        rangeCurve[] = { {0,1}, {55,1}, {120,0.55000001}, {170,0.31}, {195,0.20999999}, {230,0} };
+    };
 };
 class CfgSoundSets
 {
+    class Truck_01_Horn_Short_SoundSet;
     class RP_PreviewIdle_SoundSet;
-    class RP_ApproachIdle_SoundSet : RP_PreviewIdle_SoundSet { soundShaders[] = {"RP_ApproachIdle_Shader"}; volumeFactor = 2; };
-    class RP_ApproachSlow_SoundSet : RP_PreviewIdle_SoundSet { soundShaders[] = {"RP_ApproachSlow_Shader"}; volumeFactor = 2; };
-    class RP_ApproachCruise_SoundSet : RP_PreviewIdle_SoundSet { soundShaders[] = {"RP_ApproachCruise_Shader"}; volumeFactor = 2; };
+    class RP_ApproachIdle_SoundSet : RP_PreviewIdle_SoundSet { soundShaders[] = {"RP_ApproachIdle_Shader"}; volumeFactor = 1;
+        sound3DProcessingType = "Vehicle_Ext_3DProcessingType";
+        volumeCurve = "vehicleEngineLoudAttenuationCurve";
+        distanceFilter = "softVehiclesDistanceFreqAttenuationFilter";
+        occlusionFactor = 0.6;
+        obstructionFactor = 0.6;
+    };
+    class RP_ApproachSlow_SoundSet : RP_PreviewIdle_SoundSet { soundShaders[] = {"RP_ApproachSlow_Shader"}; volumeFactor = 1;
+        sound3DProcessingType = "Vehicle_Ext_3DProcessingType";
+        volumeCurve = "vehicleEngineLoudAttenuationCurve";
+        distanceFilter = "softVehiclesDistanceFreqAttenuationFilter";
+        occlusionFactor = 0.6;
+        obstructionFactor = 0.6;
+    };
+    class RP_ApproachCruise_SoundSet : RP_PreviewIdle_SoundSet { soundShaders[] = {"RP_ApproachCruise_Shader"}; volumeFactor = 1;
+        sound3DProcessingType = "Vehicle_Ext_3DProcessingType";
+        volumeCurve = "vehicleEngineLoudAttenuationCurve";
+        distanceFilter = "softVehiclesDistanceFreqAttenuationFilter";
+        occlusionFactor = 0.6;
+        obstructionFactor = 0.6;
+    };
     // Inherit installed DayZ rifle attenuation, filtering, occlusion and panner.
     // Retain the private horn recording, without any gunshot sample layers.
     class Rifle_Shot_Base_SoundSet;
-    class RP_ApproachHorn_SoundSet : Rifle_Shot_Base_SoundSet
+    class RP_ApproachHorn_SoundSet : Truck_01_Horn_Short_SoundSet
     {
         soundShaders[] = {"RP_ApproachHorn_Shader"};
-        volumeFactor = 3;
-        volumeCurve = "RP_ApproachHornDistanceCurve";
+        volumeFactor = 1;
+        volumeCurve = "characterAttenuationCurve";
         frequencyFactor = 1;
         frequencyRandomizer = 0;
         volumeRandomizer = 0;
         spatial = 1;
         loop = 0;
+        sound3DProcessingType = "character3DProcessingType";
+        doppler = 0;
+        occlusionFactor = 0.6;
+        obstructionFactor = 0.6;
     };
 };

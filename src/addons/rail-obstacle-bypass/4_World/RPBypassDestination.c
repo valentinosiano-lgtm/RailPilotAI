@@ -13,6 +13,9 @@ class RPBypassDestination : RPObstacleSensor
 
     static float LegEndClock(RPConvoyRoute route, float clock)
     {
+        float legEnd;
+        float dwellEnd;
+        if (route.RPBypassTimetable(clock, legEnd, dwellEnd)) return legEnd;
         int south = route.MovingSouthCoastSegment(clock);
         if (south >= RPConvoyRoute.FIRST_SOUTH_COAST_STOP) return route.ArrivalAt(south);
         if (route.HasBerezino() && clock >= route.DepartureAt(7) && clock < route.ArrivalAt(8)) return route.ArrivalAt(8);
@@ -33,6 +36,9 @@ class RPBypassDestination : RPObstacleSensor
 
     static float DwellDeparture(RPConvoyRoute route, float clock)
     {
+        float legEnd;
+        float dwellEnd;
+        if (route.RPBypassTimetable(clock, legEnd, dwellEnd)) return dwellEnd;
         if (route.HasSouthCoast())
             for (int s = 8; s < route.Stops.Count() - 1; s++)
                 if (clock >= route.ArrivalAt(s) && clock < route.DepartureAt(s)) return route.DepartureAt(s);
@@ -198,12 +204,14 @@ class RPBypassDestination : RPObstacleSensor
         // while staying in the current leg and leaving a short clear runway.
         int segment = route.SegmentAt(clock);
         float searchDistance = MAX_DISTANCE;
-        if (segment >= 4) searchDistance = MAX_EVENT_DISTANCE;
+        bool railEvents = route.RPDetectRailEvents(segment);
+        bool fixedStock = route.RPDetectFixedStock();
+        if (railEvents || fixedStock) searchDistance = MAX_EVENT_DISTANCE;
         float limit = Math.Min(MAX_DISTANCE, available) - offsetBeyondLastContact - RUNWAY;
         if (limit <= 5 || offsetBeyondLastContact < 1) return -1;
         // Most of the site sweep can be rejected before collecting geometry.
         vector center = route.SegmentPoint(start - units[5].Offset() * 0.5, segment);
-        Collect(center, units[5].Offset() * 0.5 + Math.Min(searchDistance, available) + 24, segment >= 4);
+        Collect(center, units[5].Offset() * 0.5 + Math.Min(searchDistance, available) + 24, railEvents, fixedStock);
         FindBlockers(route, units, start, direction, available, segment);
         reason = "immediate obstruction changed";
         if (m_Blockers.Count() == 0) return -1;
@@ -226,7 +234,7 @@ class RPBypassDestination : RPObstacleSensor
         reason = "road crossing clearance";
         if (!RoadsClear(route, rear, front, direction, segment)) return -1;
         reason = "occupied destination";
-        if (!LandingClear(route, units, destination, direction, segment)) return -1;
+        if (!LandingClear(route, units, destination, direction, segment, fixedStock)) return -1;
         // Invert the monotonic route clock within this leg, using the same
         // route-state function that positions every unit and the sbarre.
         reason = "";
@@ -293,7 +301,7 @@ class RPBypassDestination : RPObstacleSensor
             float front = destination + units[0].FrontExtent();
             if (!RoadsClear(route, rear, front, direction, segment)) continue;
             vector center = route.SegmentPoint(destination - units[5].Offset() * 0.5, segment);
-            Collect(center, length * 0.5 + RUNWAY + 24, segment >= 4);
+            Collect(center, length * 0.5 + RUNWAY + 24, route.RPDetectRailEvents(segment), route.RPDetectFixedStock());
             if (!LandingClear(route, units, destination, direction, segment, true)) continue;
             reason = "";
             return ClockAtDistance(route, depart, endClock, destination, direction);

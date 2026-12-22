@@ -41,21 +41,7 @@ class RPFirstRun
 
     protected void AnnounceStation(string eventName, int index)
     {
-        // The final timetable entry is Komarovo at the start of the next lap.
-        if (index == Route.Stops.Count() - 1) index = 0;
-        RPFirstStop station = Route.Stops[index];
-        string next = Route.Stops[index + 1].Name;
-        string message;
-        if (eventName == "arrival")
-        {
-            int minutes = Math.Round(station.Dwell / 60);
-            message = string.Format("The train has arrived at %1. It will stop for %2 minutes before continuing to %3.", station.Name, minutes, next);
-        }
-        else if (eventName == "departure")
-            message = string.Format("The train has departed from %1. Next stop: %2.", station.Name, next);
-        else
-            message = string.Format("The train skipped %1 because the track was blocked. Next stop: %2.", station.Name, next);
-        BroadcastStationAnnouncement(message);
+        BroadcastStationAnnouncement(Route.RPStationMessage(eventName, index));
     }
 
     void Check(bool ok, string text)
@@ -69,22 +55,36 @@ class RPFirstRun
         Route = RPConvoyRoute.Load();
         if (!Route) { Check(false, "first route schema loads"); return false; }
         bool valid = true;
+        RPSeasonalRail.WinterSurvey = false;
+        int alternateCount = 0;
+        bool checkWinter = Route.ExpectedRails.Count() == 1927 && Route.HasWest() && RPSeasonalRail.Chernarus();
         for (int i = 0; i < Route.ExpectedRails.Count(); i++)
         {
             RPConvoyRail rail = Route.ExpectedRails[i];
             array<Object> objects = new array<Object>; array<CargoBase> cargo = new array<CargoBase>;
             GetGame().GetObjectsAtPosition3D(rail.Position, 0.1, objects, cargo);
-            bool found;
+            bool found = false;
+            bool seasonal = false;
+            string winterModel = "";
+            if (checkWinter) winterModel = RPSeasonalRail.AlternateRail(rail.Model);
             float positionTolerance = 0.005;
             if (Route.HasWest()) positionTolerance = 0.012;
             for (int j = 0; j < objects.Count(); j++)
             {
                 Object obj = objects[j];
+                if (!obj) continue;
                 string model = obj.GetShapeName(); model.ToLower(); model.Replace("/", "\\");
-                if (model == rail.Model && vector.Distance(obj.GetPosition(), rail.Position) < positionTolerance && vector.Distance(obj.GetOrientation(), rail.Orientation) < 0.01) found = true;
+                if (model != rail.Model && (winterModel == "" || model != winterModel)) continue;
+                if (vector.Distance(obj.GetPosition(), rail.Position) >= positionTolerance || vector.Distance(obj.GetOrientation(), rail.Orientation) >= 0.01) continue;
+                if (model == rail.Model) found = true;
+                else seasonal = true;
             }
+            if (seasonal && !found) { alternateCount++; found = true; }
+            else if (seasonal && found) valid = false;
             if (!found) { valid = false; Print("[RailPilotGuided] ERROR missing native rail " + rail.Model + " at " + rail.Position.ToString()); }
         }
+        // Reject mixed layouts as well as an ambiguous vanilla + winter pair.
+        if (alternateCount > 0 && alternateCount != Route.ExpectedRails.Count()) valid = false;
         Check(valid, "all first-route native rail positions and orientations verified at runtime");
         if (!valid) return false;
         RPFirstRecoveryState restored; bool fresh; float startClock; int startLap;
@@ -118,6 +118,8 @@ class RPFirstRun
         }
         Service = new RPConvoyService;
         Service.SetStopGreetings(false);
+        RPSeasonalRail.WinterSurvey = alternateCount > 0;
+        PrintFormat("[RailPilotTerrain] verified=%1 winter=%2", Route.ExpectedRails.Count(), alternateCount);
         if (!PrepareRouteWorld()) { Check(false, "route world changes were applied"); return false; }
         if (!Service.Start(Route, startClock, startLap)) { Check(false, "first route six-unit service starts"); ReleaseRouteWorld(); return false; }
         if (Recovered && !Service.RPRestoreBlockedStop(restored.BlockedStop, restored.BlockedStopSeconds))
@@ -145,7 +147,7 @@ class RPFirstRun
         for (int k = 0; k < Route.Crossings.Count(); k++)
         {
             RPFirstCrossing crossing = new RPFirstCrossing; Crossings.Insert(crossing);
-            if (!crossing.Configure(Service, Route.Crossings[k], Route.Crossings[k].Name == "Komarovo", offline)) { Check(false, "first route crossing creates"); return false; }
+            if (!crossing.Configure(Service, Route.Crossings[k], Route.Crossings[k].Name == "Komarovo", offline)) { Check(false, "first route crossing creates at " + Route.Crossings[k].Name); return false; }
             if (Recovered && k < restored.Gates.Count()) crossing.Restore(restored.Gates[k]);
         }
         float distance; float speed; int direction; Route.State(startClock, distance, speed, direction);
@@ -220,8 +222,7 @@ class RPFirstRun
             if (previous <= hornAt && clock >= hornAt)
             {
                 Horns++;
-                int sequence = (Service.Lap() % 1000000) * (Route.Stops.Count() - 1) + Horns;
-                RPConvoyHorn.Emit(Service.Unit(0), sequence);
+                RPConvoyHorn.Emit(Service.Unit(Service.LeadingSlot()));
                 Print("[RailPilotGuided] FIRST_DEPARTURE_HORN " + Route.Stops[m_NextHorn].Name + " clock=" + clock.ToString());
                 m_NextHorn++;
             }
@@ -317,6 +318,7 @@ class RPFirstRun
         Crossings.Clear(); m_RunOver = null;
         if (Service) Service.Stop(); Service = null;
         ReleaseRouteWorld();
+        RPSeasonalRail.WinterSurvey = false;
     }
 };
 

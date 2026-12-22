@@ -4,7 +4,7 @@
     "approach-preview": {
       "source": "src/addons/approach-preview",
       "prefix": "RailPilot\\ApproachPreview",
-      "reference_pbo_sha256": "5a76bb6a89286d20624d43dc672ae065e4aa3b4e2f086e09a405e9d8f6816677",
+      "reference_pbo_sha256": "48050bdf99c2a4982c098a52aece81ef332f4ea1b4feeb5df7d9625f1c7956aa",
       "compressed_json": {},
       "retained_entries": 7
     },
@@ -17,7 +17,7 @@
     "arma2-crossing-code": {
       "source": "src/addons/arma2-crossing-code",
       "prefix": "RailPilot\\Crossings",
-      "reference_pbo_sha256": "aa60db474b3b891facb25d14b2f354587b206edcd91944abac985dce60f62b79",
+      "reference_pbo_sha256": "45c93c46f596f9de35f5da0522a119b54e4a91df433eb876e96c5b6cea636d13",
       "compressed_json": {},
       "retained_entries": 10
     },
@@ -44,7 +44,7 @@
     "build-source": {
       "source": "src/addons/build-source",
       "prefix": "RailPilot\\AudioPreview",
-      "reference_pbo_sha256": "a2516dbe76f69775db732bfa4f64540a6b8f36fa779e6793ba7c9b45b0ef6486",
+      "reference_pbo_sha256": "09d801b930119437300f48a043a3a84e4b8666238e291bf03655d35a706faa36",
       "compressed_json": {},
       "retained_entries": 8
     },
@@ -58,11 +58,11 @@
     "first-route": {
       "source": "src/addons/first-route",
       "prefix": "RailPilot\\FirstRoute",
-      "reference_pbo_sha256": "c99744add8e30d7cdccad640b73c1f3c87e107a2ccf61d1c53aad1930f4d5ed1",
+      "reference_pbo_sha256": "80642fdab94d38355e96f767884bbc58274b88cdf39e47ac14e61e9941ddbb8b",
       "compressed_json": {
         "route.json": "b1eb1bcf53ffdfe60ed04bd7be0d220d10fa935fa34d8b8db5d1e5a4a6309335"
       },
-      "retained_entries": 37
+      "retained_entries": 40
     },
     "full-crossing-assets": {
       "source": "src/addons/full-crossing-assets",
@@ -87,14 +87,14 @@
     "rail-corridor-auto": {
       "source": "src/addons/rail-corridor-auto",
       "prefix": "RailPilot\\RailCorridorAutomatic",
-      "reference_pbo_sha256": "4c7af86607a819c1b903cfc2d8ce459dc237da79e48336211a60feacf9ad17f0",
+      "reference_pbo_sha256": "b6d6d8fddb4b481065906d23c10ee1f7a6e03c677c4e7fd95dee64acc66d8bae",
       "compressed_json": {},
       "retained_entries": 4
     },
     "rail-corridor": {
       "source": "src/addons/rail-corridor",
       "prefix": "RailPilot\\RailCorridor",
-      "reference_pbo_sha256": "85a313daad8dc556b695ea9c7664235605a6dd85df36de442870fd288f228487",
+      "reference_pbo_sha256": "91dc0cb53645d9deacfff591d0f1529ef0a723fae3731bcac146ab4d061950ea",
       "compressed_json": {
         "berezino-corridor.json": "59252948f80f8f271539a2b95cc404fb6882eb343b63eda8104d93fe703fa7bf",
         "corridor.json": "67c3dbc6d75c99085b099ad0c6daeaf9d63cf2aefef713bdda3c47ff6b33a10f",
@@ -110,14 +110,14 @@
     "rail-obstacle-bypass": {
       "source": "src/addons/rail-obstacle-bypass",
       "prefix": "RailPilot\\RailObstacleBypass",
-      "reference_pbo_sha256": "ca3231e49f01681522a8bfe4acb9842bb66df233066163c182537547e98eb531",
+      "reference_pbo_sha256": "8ed9e839ad7a1cbf7200dd1274f3e10e6fdbc02611100f562267ce8817a2c958",
       "compressed_json": {},
       "retained_entries": 7
     },
     "rail-obstacles": {
       "source": "src/addons/rail-obstacles",
       "prefix": "RailPilot\\RailObstacles",
-      "reference_pbo_sha256": "ec828bf3caa0a755244f1c89d7a087ed8f4adb57dac1a57047220d8c6af0cec4",
+      "reference_pbo_sha256": "b8c67fde2a43a4022547124b9da3eaad6447456139fb679277f04e3402b1db9a",
       "compressed_json": {},
       "retained_entries": 4
     },

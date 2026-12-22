@@ -109,6 +109,23 @@ class RPConvoyRoute : RPFirstGeometry
     ref RPFirstGeometry SouthCoastGeometry;
     bool Cyclic;
     protected float m_CycleDuration;
+    protected ref RPInclineMotion m_InclineMotion;
+
+    protected float ForwardDuration(float start, float endpoint)
+    {
+        RPInclineLeg leg;
+        if (m_InclineMotion) leg = m_InclineMotion.Find(start, endpoint);
+        if (leg) return leg.Duration();
+        return Duration(start, endpoint, Speed);
+    }
+
+    protected void ForwardMotion(float start, float endpoint, float time, out float distance, out float speed)
+    {
+        RPInclineLeg leg;
+        if (m_InclineMotion) leg = m_InclineMotion.Find(start, endpoint);
+        if (leg) leg.State(time, distance, speed);
+        else Motion(start, endpoint, Speed, time, distance, speed);
+    }
 
     float CycleDuration()
     {
@@ -226,7 +243,7 @@ class RPConvoyRoute : RPFirstGeometry
         return vector.Distance(SvetloyarskGeometry.At(SvetloyarskEnd), BerezinoGeometry.At(SvetloyarskEnd)) < 0.005;
     }
 
-    static RPConvoyRoute Load()
+    static RPConvoyRoute Load(bool inclineProfile = true)
     {
         RPConvoyRoute route; string error;
         if (!JsonFileLoader<RPConvoyRoute>.LoadFile("RailPilot\\FirstRoute\\route.json", route, error))
@@ -287,13 +304,22 @@ class RPConvoyRoute : RPFirstGeometry
                 if (site.ReturnDistance <= route.Stops[site.ReturnSegment - 1].Distance || site.ReturnDistance >= route.Stops[site.ReturnSegment].Distance) return null;
             }
         }
+        if (!inclineProfile) return route;
+        RPInclineMotion incline;
+        bool loaded = JsonFileLoader<RPInclineMotion>.LoadFile("RailPilot\\FirstRoute\\incline-motion.json", incline, error);
+        if (!loaded || !incline || incline.Schema != 1 || !incline.Legs || incline.Legs.Count() != 14)
+        {
+            Print("[RailPilotIncline] ERROR profile " + error);
+            return null;
+        }
+        route.m_InclineMotion = incline;
         return route;
     }
 
     float LegDuration(int index)
     {
-        if (index == 0) return Duration(Start, Stops[1].Distance, Speed);
-        return Duration(Stops[1].Distance, End, Speed);
+        if (index == 0) return ForwardDuration(Start, Stops[1].Distance);
+        return ForwardDuration(Stops[1].Distance, End);
     }
     float Duration(float a, float b, float limit) { return Math.AbsFloat(b - a) / limit + limit / Acceleration; }
     float ManoeuvreArrivalAt() { return DepartureAt(1) + LegDuration(1); }
@@ -307,14 +333,14 @@ class RPConvoyRoute : RPFirstGeometry
         {
             float clock = ArrivalAt(8);
             for (int i = FIRST_SOUTH_COAST_STOP; i <= index; i++)
-                clock += Stops[i - 1].Dwell + Duration(Stops[i - 1].Distance, Stops[i].Distance, Speed);
+                clock += Stops[i - 1].Dwell + ForwardDuration(Stops[i - 1].Distance, Stops[i].Distance);
             return clock;
         }
-        if (index == 8 && HasBerezino()) return DepartureAt(7) + Duration(SvetloyarskEnd, BerezinoEnd, Speed);
-        if (index == 7 && HasSvetloyarsk()) return DepartureAt(6) + Duration(NovodmitrovskEnd, SvetloyarskEnd, Speed);
-        if (index == 6 && HasNovodmitrovsk()) return DepartureAt(5) + Duration(SeverogradEnd, NovodmitrovskEnd, Speed);
-        if (index == 5 && HasSeverograd()) return DepartureAt(4) + Duration(NovayaEnd, SeverogradEnd, Speed);
-        if (index == 4 && HasNovaya()) return DepartureAt(3) + Duration(YardEnd, NovayaEnd, Speed);
+        if (index == 8 && HasBerezino()) return DepartureAt(7) + ForwardDuration(SvetloyarskEnd, BerezinoEnd);
+        if (index == 7 && HasSvetloyarsk()) return DepartureAt(6) + ForwardDuration(NovodmitrovskEnd, SvetloyarskEnd);
+        if (index == 6 && HasNovodmitrovsk()) return DepartureAt(5) + ForwardDuration(SeverogradEnd, NovodmitrovskEnd);
+        if (index == 5 && HasSeverograd()) return DepartureAt(4) + ForwardDuration(NovayaEnd, SeverogradEnd);
+        if (index == 4 && HasNovaya()) return DepartureAt(3) + ForwardDuration(YardEnd, NovayaEnd);
         if (index == 3 && HasWest())
         {
             if (WestDirect) return WestRunEndAt();
@@ -323,11 +349,38 @@ class RPConvoyRoute : RPFirstGeometry
         return ReversalAt() + ReverseDuration();
     }
     float DepartureAt(int index) { return ArrivalAt(index) + Stops[index].Dwell; }
-    float WestTurnAt() { return DepartureAt(2) + Duration(ReverseEnd, WestEnd, Speed); }
+
+    // Map profiles can supply their own timetable to the obstacle controller.
+    bool RPBypassTimetable(float clock, out float legEnd, out float dwellEnd) { return false; }
+    bool RPDetectRailEvents(int segment) { return segment >= 4; }
+    bool RPDetectFixedStock() { return false; }
+
+    int RPTrackDirection(int segment)
+    {
+        if (segment == 1 || segment == 3) return -1;
+        return 1;
+    }
+
+    string RPStationMessage(string eventName, int index)
+    {
+        if (index == Stops.Count() - 1) index = 0;
+        RPFirstStop station = Stops[index];
+        string next = Stops[index + 1].Name;
+        if (eventName == "arrival")
+        {
+            int minutes = Math.Round(station.Dwell / 60);
+            return string.Format("The train has arrived at %1. It will stop for %2 minutes before continuing to %3.", station.Name, minutes, next);
+        }
+        if (eventName == "departure")
+            return string.Format("The train has departed from %1. Next stop: %2.", station.Name, next);
+        return string.Format("The train skipped %1 because the track was blocked. Next stop: %2.", station.Name, next);
+    }
+
+    float WestTurnAt() { return DepartureAt(2) + ForwardDuration(ReverseEnd, WestEnd); }
     float YardReverseAt() { return WestTurnAt() + ManoeuvreDwell; }
     float WestRunEndAt()
     {
-        if (WestDirect) return DepartureAt(2) + Duration(ReverseEnd, YardEnd, Speed);
+        if (WestDirect) return DepartureAt(2) + ForwardDuration(ReverseEnd, YardEnd);
         return WestTurnAt();
     }
 
@@ -337,33 +390,48 @@ class RPConvoyRoute : RPFirstGeometry
         duration = 0;
         float end;
         float speedLimit = Speed;
+        float approachStart;
+        float approachEnd;
         int southSegment = MovingSouthCoastSegment(clock);
         if (HasSouthCoast() && clock >= DepartureAt(8))
         {
             if (southSegment < 0) return 0;
             end = ArrivalAt(southSegment);
+            approachStart = Stops[southSegment - 1].Distance;
+            approachEnd = Stops[southSegment].Distance;
         }
         else if (clock < DepartureAt(0)) return 0;
-        else if (clock < ArrivalAt(1)) end = ArrivalAt(1);
-        else if (clock >= DepartureAt(1) && clock < ManoeuvreArrivalAt()) end = ManoeuvreArrivalAt();
+        else if (clock < ArrivalAt(1)) { end = ArrivalAt(1); approachStart = Start; approachEnd = Stops[1].Distance; }
+        else if (clock >= DepartureAt(1) && clock < ManoeuvreArrivalAt()) { end = ManoeuvreArrivalAt(); approachStart = Stops[1].Distance; approachEnd = End; }
         else if (clock >= ReversalAt() && clock < ArrivalAt(2))
         {
             end = ArrivalAt(2);
             speedLimit = ReverseSpeed;
         }
-        else if (HasWest() && clock >= DepartureAt(2) && clock < WestRunEndAt()) end = WestRunEndAt();
+        else if (HasWest() && clock >= DepartureAt(2) && clock < WestRunEndAt())
+        {
+            end = WestRunEndAt();
+            approachStart = ReverseEnd;
+            if (WestDirect) approachEnd = YardEnd;
+            else approachEnd = WestEnd;
+        }
         else if (HasWest() && !WestDirect && clock >= YardReverseAt() && clock < ArrivalAt(3))
         {
             end = ArrivalAt(3);
             speedLimit = ReverseSpeed;
         }
-        else if (HasNovaya() && clock >= DepartureAt(3) && clock < ArrivalAt(4)) end = ArrivalAt(4);
-        else if (HasSeverograd() && clock >= DepartureAt(4) && clock < ArrivalAt(5)) end = ArrivalAt(5);
-        else if (HasNovodmitrovsk() && clock >= DepartureAt(5) && clock < ArrivalAt(6)) end = ArrivalAt(6);
-        else if (HasSvetloyarsk() && clock >= DepartureAt(6) && clock < ArrivalAt(7)) end = ArrivalAt(7);
-        else if (HasBerezino() && clock >= DepartureAt(7) && clock < ArrivalAt(8)) end = ArrivalAt(8);
+        else if (HasNovaya() && clock >= DepartureAt(3) && clock < ArrivalAt(4)) { end = ArrivalAt(4); approachStart = YardEnd; approachEnd = NovayaEnd; }
+        else if (HasSeverograd() && clock >= DepartureAt(4) && clock < ArrivalAt(5)) { end = ArrivalAt(5); approachStart = NovayaEnd; approachEnd = SeverogradEnd; }
+        else if (HasNovodmitrovsk() && clock >= DepartureAt(5) && clock < ArrivalAt(6)) { end = ArrivalAt(6); approachStart = SeverogradEnd; approachEnd = NovodmitrovskEnd; }
+        else if (HasSvetloyarsk() && clock >= DepartureAt(6) && clock < ArrivalAt(7)) { end = ArrivalAt(7); approachStart = NovodmitrovskEnd; approachEnd = SvetloyarskEnd; }
+        else if (HasBerezino() && clock >= DepartureAt(7) && clock < ArrivalAt(8)) { end = ArrivalAt(8); approachStart = SvetloyarskEnd; approachEnd = BerezinoEnd; }
         else return 0;
         float ramp = speedLimit / Acceleration;
+        if (m_InclineMotion && approachEnd > approachStart)
+        {
+            RPInclineLeg approach = m_InclineMotion.Find(approachStart, approachEnd);
+            if (approach) ramp = approach.BrakeDuration;
+        }
         float remaining = end - clock;
         if (remaining > ramp) return 0;
         duration = ramp;
@@ -474,10 +542,10 @@ class RPConvoyRoute : RPFirstGeometry
         clock = LapClock(clock);
         direction = 1; speed = 0; distance = Start;
         if (clock <= DepartureAt(0)) return;
-        if (clock < ArrivalAt(1)) { Motion(Start, Stops[1].Distance, Speed, clock - DepartureAt(0), distance, speed); return; }
+        if (clock < ArrivalAt(1)) { ForwardMotion(Start, Stops[1].Distance, clock - DepartureAt(0), distance, speed); return; }
         distance = Stops[1].Distance;
         if (clock <= DepartureAt(1)) return;
-        if (clock < ManoeuvreArrivalAt()) { Motion(Stops[1].Distance, End, Speed, clock - DepartureAt(1), distance, speed); return; }
+        if (clock < ManoeuvreArrivalAt()) { ForwardMotion(Stops[1].Distance, End, clock - DepartureAt(1), distance, speed); return; }
         distance = End;
         if (clock < ReversalAt()) return;
         direction = -1; distance = ReverseEnd;
@@ -495,46 +563,46 @@ class RPConvoyRoute : RPFirstGeometry
             {
                 distance = Stops[southSegment].Distance;
                 if (clock < ArrivalAt(southSegment))
-                    Motion(Stops[southSegment - 1].Distance, distance, Speed, clock - DepartureAt(southSegment - 1), distance, speed);
+                    ForwardMotion(Stops[southSegment - 1].Distance, distance, clock - DepartureAt(southSegment - 1), distance, speed);
                 return;
             }
             if (HasBerezino() && clock >= DepartureAt(7))
             {
                 distance = BerezinoEnd;
-                if (clock < ArrivalAt(8)) Motion(SvetloyarskEnd, BerezinoEnd, Speed, clock - DepartureAt(7), distance, speed);
+                if (clock < ArrivalAt(8)) ForwardMotion(SvetloyarskEnd, BerezinoEnd, clock - DepartureAt(7), distance, speed);
                 return;
             }
             if (HasSvetloyarsk() && clock >= DepartureAt(6))
             {
                 distance = SvetloyarskEnd;
-                if (clock < ArrivalAt(7)) Motion(NovodmitrovskEnd, SvetloyarskEnd, Speed, clock - DepartureAt(6), distance, speed);
+                if (clock < ArrivalAt(7)) ForwardMotion(NovodmitrovskEnd, SvetloyarskEnd, clock - DepartureAt(6), distance, speed);
                 return;
             }
             if (HasNovodmitrovsk() && clock >= DepartureAt(5))
             {
                 distance = NovodmitrovskEnd;
-                if (clock < ArrivalAt(6)) Motion(SeverogradEnd, NovodmitrovskEnd, Speed, clock - DepartureAt(5), distance, speed);
+                if (clock < ArrivalAt(6)) ForwardMotion(SeverogradEnd, NovodmitrovskEnd, clock - DepartureAt(5), distance, speed);
                 return;
             }
             if (HasSeverograd() && clock >= DepartureAt(4))
             {
                 distance = SeverogradEnd;
-                if (clock < ArrivalAt(5)) Motion(NovayaEnd, SeverogradEnd, Speed, clock - DepartureAt(4), distance, speed);
+                if (clock < ArrivalAt(5)) ForwardMotion(NovayaEnd, SeverogradEnd, clock - DepartureAt(4), distance, speed);
                 return;
             }
             distance = YardEnd;
-            if (clock < WestRunEndAt()) Motion(ReverseEnd, YardEnd, Speed, clock - DepartureAt(2), distance, speed);
+            if (clock < WestRunEndAt()) ForwardMotion(ReverseEnd, YardEnd, clock - DepartureAt(2), distance, speed);
             else if (HasNovaya() && clock >= DepartureAt(3))
             {
                 distance = NovayaEnd;
-                if (clock < ArrivalAt(4)) Motion(YardEnd, NovayaEnd, Speed, clock - DepartureAt(3), distance, speed);
+                if (clock < ArrivalAt(4)) ForwardMotion(YardEnd, NovayaEnd, clock - DepartureAt(3), distance, speed);
             }
             return;
         }
         distance = WestEnd;
         if (clock < WestTurnAt())
         {
-            Motion(ReverseEnd, WestEnd, Speed, clock - DepartureAt(2), distance, speed);
+            ForwardMotion(ReverseEnd, WestEnd, clock - DepartureAt(2), distance, speed);
             return;
         }
         if (clock < YardReverseAt()) return;
