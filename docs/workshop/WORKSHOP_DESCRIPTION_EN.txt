@@ -1,12 +1,19 @@
 [h1]RailPilotAI[/h1]
 RailPilotAI is a free DayZ mod that runs a six-car train on a continuous loop around Chernarus. You can board the wagons, travel between stations and get off at any scheduled stop. The train stops for five minutes at each station before continuing around the map.
 
+[h2]Winter support[/h2]
+RailPilotAI detects [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855130759]Chernarus Winter Overhaul[/url] automatically, including its railway and level crossings. Standard Chernarus still works without the overhaul.
+
+[h2]In development · Deer Isle expansion[/h2]
+Our first map expansion brings RailPilotAI to Deer Isle. We are testing the route from the rail yard south of Portland to the East Harbor bridge islet. Deer Isle will be the first profile in one optional expansion for additional maps.
+
 [h2]RailPilotAI overview video[/h2]
 https://www.youtube.com/watch?v=flaP-WDbHXk
 
 [h2]How it works[/h2]
 [list]
-[*]In-game station announcements tell connected players where the train is, how long it will stop and which station comes next. Announcements and track alerts are in English.
+[*]In-game station announcements tell connected players where the train is, how long it will stop and which station comes next. Station announcements and track alerts are in English.
+[*]The train sounds its horn occasionally while travelling, in addition to its regular service signals. The horn fades with distance up to 3 km. On climbs the train slows to 30 km/h on moderate grades and 25 km/h on steep grades.
 [*]Level crossing barriers lower before the train arrives and reopen once the last wagon has cleared the road.
 [*]The train brakes for large obstacles. It continues when the track clears. If an obstacle stays in place, the train can jump ahead to a clear stretch of track once everyone has stepped off and there is room for the entire train. It waits at the landing point for two minutes so passengers can catch up and board again.
 [*]A narrow construction corridor follows the train's footprint with one metre of clearance on each side. The protection is built into RailPilotAI and includes BaseBuildingPlus support.
@@ -56,3 +63,6 @@ https://www.youtube.com/watch?v=S1sF7C5dm0M
 
 [h2]Credits[/h2]
 Created and directed by Valentino. Technical development with ChatGPT (OpenAI). Adapted Arma 2 barrier and coupling assets by Bohemia Interactive are credited under ADPL-SA in the included licence notices.
+
+The corresponding source for this Workshop build is included in [b]RailPilotAI-source.zip[/b].
+[url=https://github.com/valentinosiano-lgtm/RailPilotAI]Project source and licence on GitHub[/url]

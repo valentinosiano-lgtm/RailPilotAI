@@ -16,7 +16,17 @@ Komarovo → Kamenka → Zelenogorsk → Myshkino West Yard → Novaya Petrovka 
 
 The standard mod includes narrow construction protection along the train's path, including support for BaseBuildingPlus. The optional Moving AI Convoy adapter lets supported road convoys wait at closed crossings and continue after the barriers open. [See the crossing demo.](https://www.youtube.com/shorts/LWDcQ2tpJhc)
 
-This repository contains the source snapshot of the tested Chernarus candidate. Workshop publication is pending. Building from a clean checkout is a planned community contribution.
+## Workshop downloads
+
+| Mod | When to install it |
+| --- | --- |
+| [RailPilotAI](https://steamcommunity.com/sharedfiles/filedetails/?id=3843571678) | Required on the server and clients. The train runs on standard Chernarus and automatically detects [Chernarus Winter Overhaul](https://steamcommunity.com/sharedfiles/filedetails/?id=3855130759). |
+| [Moving AI Convoy Compatibility](https://steamcommunity.com/sharedfiles/filedetails/?id=3843573149) | Optional. Load after RailPilotAI and [Moving AI Convoy](https://steamcommunity.com/sharedfiles/filedetails/?id=3767913539). |
+| [Christmas Event](https://steamcommunity.com/sharedfiles/filedetails/?id=3856818391) | Optional. Load after RailPilotAI. See the [seasonal setup guide](docs/CHRISTMAS.md) for installation, the event switch and removal. |
+
+On climbs the train slows to 30 km/h on moderate grades and 25 km/h on steep grades. The lead locomotive emits exhaust and occasionally sounds its horn between stations. The horn uses a distance curve with a maximum range of 3 km.
+
+The [change log](CHANGELOG.md) covers the 22 December 2026 Winter release. See [source layout](docs/SOURCES.md) for build inputs and [audio provenance](docs/AUDIO_CC0.md) for the current diesel and horn samples.
 
 ## Licence
 
