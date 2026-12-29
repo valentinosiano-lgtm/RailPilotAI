@@ -90,8 +90,10 @@ modded class ConstructionBase
         if (data && data.Count()==2 && m_EntityParent.MemoryPointExists(data[0]) && m_EntityParent.MemoryPointExists(data[1]))
             GetCollisionBoxData(partName,bounds);
         else if (!m_EntityParent.GetCollisionBox(bounds)) return false;
-        vector.SanitizeMinsMaxs(bounds[0],bounds[1]);
-        return RPCorridor.Blocks(RPCorridor.MakeBox(bounds[0],bounds[1],pose));
+        vector low=bounds[0];
+        vector high=bounds[1];
+        vector.SanitizeMinsMaxs(low,high);
+        return RPCorridor.Blocks(RPCorridor.MakeBox(low,high,pose));
     }
     override bool IsCollidingEx(CollisionCheckData check_data)
     {
